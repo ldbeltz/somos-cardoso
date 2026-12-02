@@ -68,6 +68,14 @@ export function Shell({
               {" "}
               {t("Secret Santa")}{" "}
             </Link>
+            <Link
+              href="/musical-bingo"
+              aria-current={
+                path.startsWith("/musical-bingo") ? "page" : undefined
+              }
+            >
+              {t("Musical Bingo")}
+            </Link>
           </nav>
           <LanguageSwitcher />
           <div className="account">

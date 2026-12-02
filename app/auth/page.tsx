@@ -1,12 +1,21 @@
 "use client";
 import { useLanguage, LanguageSwitcher } from "@/components/language";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
 import { Brand } from "@/components/shell";
 import { GiftArt, Icon } from "@/components/icons";
 import { PhoneInput } from "@/components/phone-input";
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export default function AuthPage() {
+  const ready = useSyncExternalStore(
+    subscribeToHydration,
+    clientReady,
+    serverReady,
+  );
   const { t } = useLanguage();
   const router = useRouter();
   const [register, setRegister] = useState(false),
@@ -117,7 +126,14 @@ export default function AuthPage() {
               {t("Create account")}{" "}
             </button>
           </div>
-          <form onSubmit={submit} key={register ? "register" : "login"}>
+          <form
+            method="post"
+            onSubmit={submit}
+            key={register ? "register" : "login"}
+          >
+            <noscript>
+              <p role="alert">{t("Enable JavaScript to sign in.")}</p>
+            </noscript>
             {register && (
               <label>
                 {" "}
@@ -183,7 +199,7 @@ export default function AuthPage() {
                 {t(error)}
               </p>
             )}
-            <button className="button full" disabled={busy}>
+            <button className="button full" disabled={busy || !ready}>
               {busy
                 ? t("One moment…")
                 : register

@@ -7,6 +7,7 @@ import { Shell, Loading } from "@/components/shell";
 import { GiftArt, Icon } from "@/components/icons";
 import { api, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/helpers";
+import "./musical-bingo/bingo.css";
 import { PhoneInput } from "@/components/phone-input";
 import type { Player, Santa } from "@/lib/types";
 export default function Home() {
@@ -43,7 +44,11 @@ export default function Home() {
   }
   if (!user) return <Loading error={t(error)} />;
   const upcoming = groups
-    .filter((g) => (g.isParticipant || g.creatorId === user.id) && g.status === "SCHEDULED")
+    .filter(
+      (g) =>
+        (g.isParticipant || g.creatorId === user.id) &&
+        g.status === "SCHEDULED",
+    )
     .sort((a, b) => Date.parse(a.drawAt) - Date.parse(b.drawAt));
   return (
     <Shell user={user}>
@@ -164,6 +169,17 @@ export default function Home() {
           </form>
         </section>
       </div>
+      <section className="panel bingo-home">
+        <div>
+          <h2>{t("Musical Bingo")}</h2>
+          <p className="muted">
+            {t("Listen to a song and guess when it came out.")}
+          </p>
+        </div>
+        <Link className="button" href="/musical-bingo">
+          {t("Go to Musical Bingo")} <Icon name="arrow" size={17} />
+        </Link>
+      </section>
       <div className="family-note">
         <Icon name="leaf" size={30} />
         <p>
