@@ -23,6 +23,23 @@ export type BingoSong = {
   link?: string | null;
 };
 
+export function displaySongText(value: string): string {
+  if (!/[ÃÂâ]/.test(value)) return value;
+
+  const bytes = new Uint8Array(value.length);
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code > 0xff) return value;
+    bytes[index] = code;
+  }
+
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return value;
+  }
+}
+
 export type BingoSummary = {
   id: number;
   name: string;

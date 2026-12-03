@@ -19,6 +19,7 @@ import {
   bingoSecondsRemaining,
   bingoRevealedRound,
   bingoRevealWinners,
+  displaySongText,
   bingoSettingsInput,
   bucketLabels,
   phaseLabels,
@@ -533,14 +534,15 @@ function RoundPanel({
         <div className="bingo-reveal">
           <strong>{round.song.year}</strong>
           <div>
-            <h3>{round.song.name}</h3>
+            <h3>{displaySongText(round.song.name)}</h3>
             {room.playbackMode === "SPOTIFY" && round.song.link && (
               <a href={round.song.link} target="_blank" rel="noreferrer">
                 {t("Open in Spotify")}
               </a>
             )}
             <p>
-              {round.song.artist} · {t(bucketLabels[round.song.region])}
+              {displaySongText(round.song.artist)} ·{" "}
+              {t(bucketLabels[round.song.region])}
             </p>
           </div>
         </div>
@@ -611,14 +613,14 @@ function RoundPanel({
           {round?.song && (
             <div className="bingo-deck-track">
               <span>{t("DJ only")}</span>
-              <strong>{round.song.name}</strong>
+              <strong>{displaySongText(round.song.name)}</strong>
               {room.playbackMode === "SPOTIFY" && round.song.link && (
                 <a href={round.song.link} target="_blank" rel="noreferrer">
                   {t("Open in Spotify")}
                 </a>
               )}
               <p>
-                {round.song.artist} · {round.song.year}
+                {displaySongText(round.song.artist)} · {round.song.year}
               </p>
             </div>
           )}
@@ -778,8 +780,10 @@ function PresentationSongReveal({
         <div className="bingo-song-reveal-content">
           <div className="bingo-song-reveal-details">
             <strong className="bingo-song-reveal-year">{song.year}</strong>
-            <h2>{song.name}</h2>
-            <p className="bingo-song-reveal-artist">{song.artist}</p>
+            <h2>{displaySongText(song.name)}</h2>
+            <p className="bingo-song-reveal-artist">
+              {displaySongText(song.artist)}
+            </p>
           </div>
           {bingo && (
             <div
