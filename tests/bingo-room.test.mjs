@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   bingoRoomInput,
   bingoScoreCells,
+  bingoCountdownDeadline,
   bingoSecondsRemaining,
   bingoRevealedRound,
   bingoRevealWinners,
@@ -57,14 +58,23 @@ test("each presentation cell represents one point, regardless of the bingo targe
   assert.deepEqual(bingoScoreCells(2, 5), [true, true, false, false, false]);
 });
 
-test("projector countdown uses the round deadline and never shows negative time", () => {
-  const now = Date.parse("2026-11-28T18:00:00Z");
-  assert.equal(bingoSecondsRemaining("2026-11-28T18:00:27Z", now), 27);
-  assert.equal(bingoSecondsRemaining("2026-11-28T18:00:00.001Z", now), 1);
-  assert.equal(bingoSecondsRemaining("2026-11-28T18:00:00Z", now), 0);
-  assert.equal(bingoSecondsRemaining("2026-11-28T17:59:59Z", now), 0);
-  assert.equal(bingoSecondsRemaining(null, now), null);
-  assert.equal(bingoSecondsRemaining("invalid", now), null);
+test("countdown follows the server deadline even when the browser clock is ahead", (t) => {
+  const serverTime = "2026-11-28T18:00:00Z";
+  t.mock.method(Date, "now", () => Date.parse(serverTime) + 17_000);
+  const receivedAt = 1_500;
+  const endsAt = "2026-11-28T18:00:30Z";
+  const deadline = bingoCountdownDeadline(endsAt, serverTime, receivedAt);
+
+  assert.equal(bingoSecondsRemaining(deadline, receivedAt), 30);
+  assert.equal(bingoSecondsRemaining(deadline, receivedAt + 29_999), 1);
+  assert.equal(bingoSecondsRemaining(deadline, receivedAt + 30_000), 0);
+  assert.equal(bingoSecondsRemaining(deadline, receivedAt + 31_000), 0);
+
+  // A reconnect mid-round resumes at the time left on the server.
+  const resumed = bingoCountdownDeadline(endsAt, "2026-11-28T18:00:21Z", 500);
+  assert.equal(bingoSecondsRemaining(resumed, 500), 9);
+  assert.equal(bingoCountdownDeadline(null, serverTime, receivedAt), null);
+  assert.equal(bingoCountdownDeadline("invalid", serverTime, receivedAt), null);
 });
 
 test("presentation reveals songs only after reveal, including the final round", () => {

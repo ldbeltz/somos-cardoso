@@ -16,6 +16,7 @@ import { api, ApiError, errorMessage } from "@/lib/api";
 import {
   bingoPath,
   bingoScoreCells,
+  bingoCountdownDeadline,
   bingoSecondsRemaining,
   bingoRevealedRound,
   bingoRevealWinners,
@@ -33,6 +34,34 @@ type Action = (
   method?: "POST" | "PUT",
 ) => Promise<BingoRoom | undefined>;
 type Candidate = { id: string; name: string };
+type TimedRoom = BingoRoom & { countdownDeadline: number | null };
+
+function withCountdownDeadline(room: BingoRoom): TimedRoom {
+  return {
+    ...room,
+    countdownDeadline: bingoCountdownDeadline(
+      room.round?.endsAt ?? null,
+      room.serverTime,
+      performance.now(),
+    ),
+  };
+}
+
+function useCountdown(deadline: number | null) {
+  const [remaining, setRemaining] = useState<number | null>(null);
+  useEffect(() => {
+    if (deadline === null) return;
+    const tick = () =>
+      setRemaining(bingoSecondsRemaining(deadline, performance.now()));
+    const initial = setTimeout(tick, 0);
+    const timer = setInterval(tick, 200);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, [deadline]);
+  return deadline === null ? null : remaining;
+}
 
 export function BingoRoomPage({
   id,
@@ -45,7 +74,7 @@ export function BingoRoomPage({
   const { t } = useLanguage();
   const router = useRouter();
   const path = `${bingoPath}/${encodeURIComponent(id)}`;
-  const [room, setRoom] = useState<BingoRoom | null>(null);
+  const [room, setRoom] = useState<TimedRoom | null>(null);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,7 +98,7 @@ export function BingoRoomPage({
       api<BingoRoom>(path, { signal: controller.signal })
         .then((value) => {
           if (controller.signal.aborted || revision.current !== version) return;
-          setRoom(value);
+          setRoom(withCountdownDeadline(value));
           setLoadError("");
         })
         .catch((err) => {
@@ -131,7 +160,7 @@ export function BingoRoomPage({
           method,
         });
         ++revision.current;
-        setRoom(state);
+        setRoom(withCountdownDeadline(state));
         setLoadError("");
         return state;
       } catch (err) {
@@ -323,7 +352,7 @@ function RoundPanel({
   act,
   busy,
 }: {
-  room: BingoRoom;
+  room: TimedRoom;
   act: Action;
   busy: boolean;
 }) {
@@ -339,7 +368,6 @@ function RoundPanel({
   const audio = useRef<HTMLAudioElement>(null);
   const playbackUrl = useRef("");
   const continueButton = useRef<HTMLButtonElement>(null);
-  const [remaining, setRemaining] = useState<number | null>(null);
   const previousBingoCounts = useRef(
     new Map(room.players.map((player) => [player.id, player.bingoCount || 0])),
   );
@@ -347,6 +375,8 @@ function RoundPanel({
   const prepared = room.phase === "PREPARED";
   const revealed = room.phase === "REVEALED" || room.phase === "FINISHED";
   const endsAt = round?.endsAt;
+  const deadline = playing ? room.countdownDeadline : null;
+  const remaining = useCountdown(deadline);
 
   useEffect(() => {
     const previousCounts = previousBingoCounts.current;
@@ -385,25 +415,13 @@ function RoundPanel({
       if (!prepared) audio.current?.pause();
       return;
     }
-    if (!endsAt) return;
-    const deadline = new Date(endsAt).getTime();
-    function tick() {
-      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      setRemaining(seconds);
-      if (seconds === 0) audio.current?.pause();
-    }
-    const initial = setTimeout(tick, 0);
-    const timer = setInterval(tick, 200);
+    if (deadline === null) return;
     const stop = setTimeout(
       () => audio.current?.pause(),
-      Math.max(0, deadline - Date.now()),
+      Math.max(0, deadline - performance.now()),
     );
-    return () => {
-      clearTimeout(initial);
-      clearInterval(timer);
-      clearTimeout(stop);
-    };
-  }, [endsAt, playing, prepared]);
+    return () => clearTimeout(stop);
+  }, [deadline, playing, prepared]);
 
   function selectAudio(next: File | undefined) {
     audio.current?.pause();
@@ -701,7 +719,7 @@ function PresentationBoard({
   busy,
   warning,
 }: {
-  room: BingoRoom;
+  room: TimedRoom;
   act: Action;
   busy: boolean;
   warning: string;
@@ -837,23 +855,15 @@ function BingoRevealConfetti() {
 function ScoreboardPlayback({
   round,
   category,
+  deadline,
 }: {
   round: NonNullable<BingoRoom["round"]>;
   category: string;
+  deadline: number | null;
 }) {
   const endsAt = round.endsAt;
   const { t } = useLanguage();
-  const [remaining, setRemaining] = useState<number | null>(null);
-  useEffect(() => {
-    if (!endsAt) return;
-    const tick = () => setRemaining(bingoSecondsRemaining(endsAt, Date.now()));
-    const initial = setTimeout(tick, 0);
-    const timer = setInterval(tick, 200);
-    return () => {
-      clearTimeout(initial);
-      clearInterval(timer);
-    };
-  }, [endsAt]);
+  const remaining = useCountdown(deadline);
   return (
     <div className="bingo-scoreboard-playback" aria-label={t("Song playing")}>
       <span className="bingo-vinyl" aria-hidden="true">
@@ -883,7 +893,7 @@ function Scoreboard({
   busy,
   presentation = false,
 }: {
-  room: BingoRoom;
+  room: TimedRoom;
   act: Action;
   busy: boolean;
   presentation?: boolean;
@@ -912,6 +922,7 @@ function Scoreboard({
             key={`${room.round?.id}:${room.round?.endsAt}`}
             round={room.round}
             category={categoryLabel(room.round.bucket)}
+            deadline={room.countdownDeadline}
           />
         )}
       </div>

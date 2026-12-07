@@ -63,6 +63,7 @@ export type BingoRound = {
 };
 
 export type BingoRoom = Omit<BingoSummary, "playerCount"> & {
+  serverTime?: string;
   locked: boolean;
   durationSeconds: number | null;
   targetPoints: number;
@@ -143,15 +144,22 @@ export function bingoScoreCells(
   return Array.from({ length: targetPoints }, (_, index) => index < points);
 }
 
-export function bingoSecondsRemaining(
+export function bingoCountdownDeadline(
   endsAt: string | null,
-  now: number,
+  serverTime: string | undefined,
+  receivedAt: number,
 ): number | null {
   if (!endsAt) return null;
-  const deadline = Date.parse(endsAt);
-  return Number.isFinite(deadline)
-    ? Math.max(0, Math.ceil((deadline - now) / 1000))
-    : null;
+  // Translate the server's deadline to the browser's monotonic clock.
+  const now = serverTime ? Date.parse(serverTime) : Date.now();
+  const remaining = Date.parse(endsAt) - now;
+  return Number.isFinite(remaining) ? receivedAt + remaining : null;
+}
+
+export function bingoSecondsRemaining(deadline: number | null, now: number) {
+  return deadline === null
+    ? null
+    : Math.max(0, Math.ceil((deadline - now) / 1000));
 }
 
 export function bingoRevealedRound(room: Pick<BingoRoom, "phase" | "round">) {
