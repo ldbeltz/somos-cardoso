@@ -15,9 +15,17 @@ export function useSession() {
       })
       .catch((err) => {
         if (!active) return;
-        if (err instanceof ApiError && err.status === 401)
+        if (err instanceof ApiError && err.status === 401) {
+          // Google and password sign-in both return to the home page.
+          if (window.location.search === "?upload=photo") {
+            try {
+              sessionStorage.setItem("family-photo-upload", "pending");
+            } catch {
+              // The upload button is also available on the home page.
+            }
+          }
           router.replace("/auth");
-        else setError(errorMessage(err));
+        } else setError(errorMessage(err));
       });
     return () => {
       active = false;

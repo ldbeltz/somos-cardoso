@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    proxyClientMaxBodySize: "11mb",
     agentFeedback: true,
   },
   cacheComponents: true,

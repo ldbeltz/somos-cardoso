@@ -9,6 +9,7 @@ import { api, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/helpers";
 import "./musical-bingo/bingo.css";
 import { PhoneInput } from "@/components/phone-input";
+import { FamilyGallery } from "@/components/family-gallery";
 import type { Player, Santa } from "@/lib/types";
 export default function Home() {
   const { t, locale } = useLanguage();
@@ -64,6 +65,7 @@ export default function Home() {
           {t("A shared space for the little things that bring us closer.")}{" "}
         </p>
       </section>
+      <FamilyGallery />
       <section className="home-hero">
         <div>
           <span className="eyebrow light">

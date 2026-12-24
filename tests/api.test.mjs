@@ -2,6 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { api, ApiError } from "../lib/api.ts";
 const originalFetch = globalThis.fetch;
+test("photo uploads keep the browser's multipart boundary and include CSRF", async () => {
+  const form = new FormData();
+  form.append("file", new Blob(["image"], { type: "image/png" }), "family.png");
+  globalThis.fetch = async (url, init) => {
+    if (url.endsWith("/csrf"))
+      return Response.json({
+        token: "upload-token",
+        headerName: "X-CSRF-TOKEN",
+      });
+    assert.equal(url, "/api/v1/photos");
+    assert.equal(init.headers.get("X-CSRF-TOKEN"), "upload-token");
+    assert.equal(init.credentials, "include");
+    const request = new Request("http://localhost" + url, init);
+    assert.match(
+      request.headers.get("content-type"),
+      /^multipart\/form-data; boundary=/,
+    );
+    assert.equal((await request.formData()).get("file").name, "family.png");
+    return Response.json({ id: 1 }, { status: 201 });
+  };
+  assert.deepEqual(await api("/photos", { method: "POST", body: form }), {
+    id: 1,
+  });
+});
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
 });

@@ -1,6 +1,40 @@
 export type Locale = "pt-BR" | "en";
 
 export const ptBR: Record<string, string> = {
+  "Family photos": "Fotos da família",
+  "Share the first photo from a family gathering.": "Compartilhe a primeira foto de um encontro da família.",
+  "Add photos": "Adicionar fotos",
+  "Add family photos": "Adicionar fotos da família",
+  "Everyone with an account can see the photos.":
+    "Todos que têm uma conta podem ver as fotos.",
+  "Choose photos": "Escolher fotos",
+  "Add more photos": "Adicionar mais fotos",
+  "JPEG, PNG, GIF · Up to 10 MB and 25 MP each":
+    "JPEG, PNG, GIF · Até 10 MB e 25 MP por foto",
+  "Upload photo": "Enviar foto",
+  "Upload photos": "Enviar fotos",
+  "Uploading…": "Enviando…",
+  Uploaded: "Enviada",
+  "Remove {filename}": "Remover {filename}",
+  "Retry uploads": "Tentar novamente",
+  Done: "Concluir",
+  "{done} of {total} uploaded": "{done} de {total} enviadas",
+  "Your photo is in the gallery.": "Sua foto está na galeria.",
+  "Your photos are in the gallery.": "Suas fotos estão na galeria.",
+  "Previous photo": "Foto anterior",
+  "Next photo": "Próxima foto",
+  "Pause slideshow": "Pausar apresentação",
+  "Play slideshow": "Iniciar apresentação",
+  "View full screen": "Ver em tela cheia",
+  "Exit full screen": "Sair da tela cheia",
+  "Be part of the party, upload your photo!":
+    "Faça parte da festa, envie sua foto!",
+  "Carousel": "Carrossel",
+  "Choose a valid JPEG, PNG or GIF image.": "Escolha uma imagem JPEG, PNG ou GIF válida.",
+  "The photo must be 10 MB or smaller.": "A foto deve ter até 10 MB.",
+  "The photo exceeds 25 megapixels.": "A foto ultrapassa 25 megapixels.",
+  "Invalid photo filename.": "Nome de arquivo inválido.",
+  "Could not display this photo.": "Não foi possível exibir esta foto.",
   "Song region filter": "Filtrar músicas por região",
   "Select one or more regions. Leave all unchecked to include every region.":
     "Selecione uma ou mais regiões. Deixe todas desmarcadas para incluir todas as regiões.",
