@@ -1,6 +1,14 @@
 export type Locale = "pt-BR" | "en";
 
 export const ptBR: Record<string, string> = {
+  "Delete photo": "Excluir foto",
+  "Delete this photo?": "Excluir esta foto?",
+  "This permanently removes the photo for everyone.":
+    "A foto será excluída permanentemente para todos.",
+  "Deleting…": "Excluindo…",
+  "Photo deleted.": "Foto excluída.",
+  "This photo has already been removed.": "Esta foto já foi removida.",
+  "Only admins can delete photos.": "Apenas administradores podem excluir fotos.",
   "Family photos": "Fotos da família",
   "Share the first photo from a family gathering.": "Compartilhe a primeira foto de um encontro da família.",
   "Add photos": "Adicionar fotos",

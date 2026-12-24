@@ -65,7 +65,7 @@ export default function Home() {
           {t("A shared space for the little things that bring us closer.")}{" "}
         </p>
       </section>
-      <FamilyGallery />
+      <FamilyGallery isAdmin={user.role === "ADMIN"} />
       <section className="home-hero">
         <div>
           <span className="eyebrow light">

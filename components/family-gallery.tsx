@@ -28,6 +28,7 @@ const icons = {
   play: "M6 4l13 8-13 8Z",
   expand: "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5",
   close: "M5 5l14 14M19 5 5 19",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
   add: "M12 5v14M5 12h14",
   photo: "M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1",
 };
@@ -288,7 +289,7 @@ function Slide({ photo }: { photo: Photo }) {
   );
 }
 
-export function FamilyGallery() {
+export function FamilyGallery({ isAdmin }: { isAdmin: boolean }) {
   const { t, locale } = useLanguage();
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -298,6 +299,11 @@ export function FamilyGallery() {
   const [error, setError] = useState("");
   const [uploadUrl, setUploadUrl] = useState("");
   const [notice, setNotice] = useState("");
+  const revision = useRef(0);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const [target, setTarget] = useState<Photo | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const viewer = useRef<HTMLDialogElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const count = photos?.length ?? 0;
@@ -347,21 +353,18 @@ export function FamilyGallery() {
     async function refresh() {
       if (fetching || document.hidden) return;
       fetching = true;
+      const version = revision.current;
       try {
         const list = await api<Photo[]>("/photos", {
           signal: controller.signal,
         });
-        if (controller.signal.aborted) return;
-        setPhotos((previous) => {
-          // A request started before a local upload may finish after it.
-          if (
-            previous?.length &&
-            previous[0].id >= (list[0]?.id ?? 0) &&
-            previous.length >= list.length
-          )
-            return previous;
-          return list;
-        });
+        if (controller.signal.aborted || version !== revision.current) return;
+        setPhotos((previous) =>
+          previous?.length === list.length &&
+          previous.every((photo, i) => photo.id === list[i].id)
+            ? previous
+            : list,
+        );
         setError("");
       } catch (err) {
         if (!controller.signal.aborted) setError(errorMessage(err));
@@ -380,17 +383,43 @@ export function FamilyGallery() {
   }, []);
 
   useEffect(() => {
-    if (paused || !photos || count < 2) return;
+    if (paused || target || !photos || count < 2) return;
     const timer = setTimeout(
       () => setSelected(photos[(index + 1) % count].id),
       6000,
     );
     return () => clearTimeout(timer);
-  }, [count, index, paused, photos]);
+  }, [count, index, paused, photos, target]);
 
   function advance(direction: number) {
     if (photos && count)
       setSelected(photos[(index + direction + count) % count].id);
+  }
+
+  async function deletePhoto() {
+    if (!isAdmin || !target || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api<void>(`/photos/${target.id}`, { method: "DELETE" });
+      setNotice("Photo deleted.");
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        setDeleteError(errorMessage(err));
+        return;
+      }
+      setNotice("This photo has already been removed.");
+    } finally {
+      setDeleting(false);
+    }
+    // Ignore any gallery refresh that started before this deletion completed.
+    revision.current += 1;
+    if (current?.id === target.id && photos)
+      setSelected(count > 1 ? photos[(index + 1) % count].id : null);
+    setPhotos(
+      (items) => items?.filter((photo) => photo.id !== target.id) ?? [],
+    );
+    confirmation.current?.close();
   }
 
   function present() {
@@ -447,6 +476,17 @@ export function FamilyGallery() {
               />
             </>
           )}
+          {isAdmin && current && (
+            <PhotoControl
+              name="trash"
+              label={t("Delete photo")}
+              onClick={() => {
+                setTarget(current);
+                setDeleteError("");
+                confirmation.current?.showModal();
+              }}
+            />
+          )}
           <PhotoControl
             name={uploadUrl ? "close" : "expand"}
             label={t(uploadUrl ? "Exit full screen" : "View full screen")}
@@ -454,6 +494,58 @@ export function FamilyGallery() {
           />
         </div>
       </div>
+      {isAdmin && (
+        <dialog
+          className="photo-upload photo-delete"
+          ref={confirmation}
+          aria-labelledby="delete-photo-title"
+          onKeyDown={(event) => event.stopPropagation()}
+          onCancel={(event) => {
+            if (deleting) event.preventDefault();
+          }}
+          onClose={() => setTarget(null)}
+        >
+          <h2 id="delete-photo-title">{t("Delete this photo?")}</h2>
+          {target && (
+            <>
+              <Image
+                src={`/api/v1/photos/${target.id}`}
+                width={420}
+                height={240}
+                unoptimized
+                alt={target.fileName}
+              />
+              <p>
+                <strong>{target.fileName}</strong> · {target.uploadedBy}
+              </p>
+            </>
+          )}
+          <p>{t("This permanently removes the photo for everyone.")}</p>
+          {deleteError && (
+            <p className="error" role="alert">
+              {t(deleteError)}
+            </p>
+          )}
+          <div className="photo-actions">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={deleting}
+              onClick={() => confirmation.current?.close()}
+            >
+              {t("Cancel")}
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={deleting}
+              onClick={() => void deletePhoto()}
+            >
+              {t(deleting ? "Deleting…" : "Delete photo")}
+            </button>
+          </div>
+        </dialog>
+      )}
     </>
   );
 
@@ -488,6 +580,7 @@ export function FamilyGallery() {
           )}
           <UploadDialog
             onUpload={(photo, uploadedCount) => {
+              revision.current += 1;
               setPhotos((items) => [
                 photo,
                 ...(items ?? []).filter((item) => item.id !== photo.id),
@@ -507,7 +600,9 @@ export function FamilyGallery() {
         ref={viewer}
         className="photo-viewer"
         aria-label={t("Family photos")}
-        onClose={() => setUploadUrl("")}
+        onClose={(event) => {
+          if (event.target === event.currentTarget) setUploadUrl("");
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") advance(-1);
           if (event.key === "ArrowRight") advance(1);
