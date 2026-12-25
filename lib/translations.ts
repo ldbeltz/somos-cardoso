@@ -47,8 +47,8 @@ export const ptBR: Record<string, string> = {
   "Select one or more regions. Leave all unchecked to include every region.":
     "Selecione uma ou mais regiões. Deixe todas desmarcadas para incluir todas as regiões.",
   "All regions": "Todas as regiões",
-  "Rooms score by year ranges. Songs come from the shared catalog, limited to the selected regions.":
-    "A pontuação é por faixas de anos. As músicas vêm do catálogo compartilhado, limitadas às regiões selecionadas.",
+  "Songs come from the shared catalog and match the selected regions.":
+    "As músicas vêm do catálogo compartilhado e seguem o filtro de regiões.",
   "No songs match the selected regions.":
     "Nenhuma música corresponde às regiões selecionadas.",
   "Bingo winners for this song": "Ganhadores do bingo nesta música",
@@ -305,6 +305,13 @@ export const ptBR: Record<string, string> = {
   "Room name": "Nome da sala",
   "Game mode": "Modo de jogo",
   "Year ranges": "Faixas de anos",
+  "Total points": "Pontos totais",
+  "Reach the target within one year range.":
+    "Atinja a meta em uma única faixa de anos.",
+  "Every correct year counts toward the same target.":
+    "Cada ano acertado soma um ponto, independentemente da faixa.",
+  "All years": "Todos os anos",
+  "{count} total points for bingo": "{count} pontos no total para fazer bingo",
   "Song regions": "Regiões das músicas",
   "Round length": "Duração da rodada",
   "30 seconds": "30 segundos",

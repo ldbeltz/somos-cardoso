@@ -7,7 +7,11 @@ export const bingoRegions = [
 ] as const;
 
 export type BingoRegion = (typeof bingoRegions)[number];
-export type BingoType = "YEARS";
+export const bingoModeLabels = {
+  YEARS: "Year ranges",
+  TOTAL: "Total points",
+} as const;
+export type BingoType = keyof typeof bingoModeLabels;
 export type BingoPhase =
   | "LOBBY"
   | "PREPARED"
@@ -126,6 +130,7 @@ export function bingoJoinBlock(room: AvailableBingo) {
 export const bingoPath = "/musical-bingos";
 
 export const bucketLabels: Record<string, string> = {
+  TOTAL: "Total points",
   UP_TO_1969: "1969 and earlier",
   "1970_1989": "1970–1989",
   "1990_2009": "1990–2009",
@@ -165,8 +170,10 @@ export function bingoSettingsInput(form: FormData) {
 }
 
 export function bingoRoomInput(form: FormData) {
+  const type = form.get("type");
   return {
     ...bingoSettingsInput(form),
+    ...(type === "YEARS" || type === "TOTAL" ? { type } : {}),
     regionFilters: [...new Set(form.getAll("regionFilters").map(String))],
     locked: form.get("locked") === "on",
     playbackMode: String(form.get("playbackMode") || "MANUAL"),

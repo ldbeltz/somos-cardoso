@@ -11,6 +11,7 @@ import {
   bingoPath,
   bingoJoinBlock,
   bingoRoomInput,
+  bingoModeLabels,
   bingoRegions,
   bucketLabels,
   phaseLabels,
@@ -216,6 +217,29 @@ export default function MusicalBingoPage() {
                   />
                 </label>
               </div>
+              <fieldset className="bingo-region-filters">
+                <legend>{t("Game mode")}</legend>
+                <div className="bingo-region-options bingo-mode-options">
+                  {Object.entries(bingoModeLabels).map(([mode, label]) => (
+                    <label key={mode}>
+                      <input
+                        type="radio"
+                        name="type"
+                        value={mode}
+                        defaultChecked={mode === "YEARS"}
+                      />
+                      <span>
+                        <strong>{t(label)}</strong>
+                        {t(
+                          mode === "TOTAL"
+                            ? "Every correct year counts toward the same target."
+                            : "Reach the target within one year range.",
+                        )}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <fieldset
                 className="bingo-region-filters"
                 aria-describedby="region-filter-hint"
@@ -242,7 +266,7 @@ export default function MusicalBingoPage() {
               <SpotifySetup />
               <p className="muted">
                 {t(
-                  "Rooms score by year ranges. Songs come from the shared catalog, limited to the selected regions.",
+                  "Songs come from the shared catalog and match the selected regions.",
                 )}
               </p>
               <button className="button bingo-action" disabled={busy}>
@@ -266,6 +290,7 @@ export default function MusicalBingoPage() {
                     <h3>{room.name}</h3>
                     <p className="muted">
                       {t(phaseLabels[room.phase])} ·{" "}
+                      {t(bingoModeLabels[room.type])} ·{" "}
                       {t("Players: {count}", { count: room.playerCount })} ·{" "}
                       {room.regionFilters.length
                         ? room.regionFilters
@@ -306,6 +331,7 @@ export default function MusicalBingoPage() {
                     <h3>{room.name}</h3>
                     <p className="muted">
                       {t(phaseLabels[room.phase])} ·{" "}
+                      {t(bingoModeLabels[room.type])} ·{" "}
                       {t("Players: {count}", { count: room.playerCount })} ·{" "}
                       {room.regionFilters.length
                         ? room.regionFilters

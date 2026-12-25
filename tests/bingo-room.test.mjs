@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   bingoRoomInput,
+  bingoModeLabels,
+  bucketLabels,
   bingoJoinBlock,
   bingoRefreshQueue,
   bingoScoreCells,
@@ -10,6 +12,21 @@ import {
   bingoRevealedRound,
   bingoRevealWinners,
 } from "../lib/bingo.ts";
+
+test("the DJ can choose total scoring independently of song filters and the target", () => {
+  const form = new FormData();
+  form.set("targetPoints", "2");
+  form.append("regionFilters", "BRAZIL");
+  form.append("regionFilters", "EUROPE");
+  for (const mode of ["YEARS", "TOTAL"]) {
+    form.set("type", mode);
+    const input = bingoRoomInput(form);
+    assert.equal(input.type, mode);
+    assert.equal(input.targetPoints, 2);
+    assert.deepEqual(input.regionFilters, ["BRAZIL", "EUROPE"]);
+  }
+  assert.equal(bucketLabels.TOTAL, bingoModeLabels.TOTAL);
+});
 
 test("room creation submits only settings and playback, without any songs or playlist", () => {
   const form = new FormData();

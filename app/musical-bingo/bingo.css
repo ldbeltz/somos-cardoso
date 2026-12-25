@@ -1145,3 +1145,17 @@
   margin: 0;
   accent-color: var(--forest);
 }
+
+.bingo-mode-options label {
+  flex: 1 1 210px;
+}
+.bingo-mode-options input {
+  flex-shrink: 0;
+}
+.bingo-mode-options strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.bingo-presentation [data-mode="TOTAL"] .bingo-score-list dt {
+  min-height: 0;
+}

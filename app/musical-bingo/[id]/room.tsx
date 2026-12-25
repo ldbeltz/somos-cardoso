@@ -23,6 +23,7 @@ import {
   bingoRevealWinners,
   displaySongText,
   bingoSettingsInput,
+  bingoModeLabels,
   bucketLabels,
   phaseLabels,
   postJson,
@@ -248,16 +249,19 @@ export function BingoRoomPage({
               <div>
                 <h1>{room.name}</h1>
                 <p>
-                  {t("Song catalog")} · {t("Year ranges")} ·{" "}
+                  {t("Song catalog")} · {t(bingoModeLabels[room.type])} ·{" "}
                   {room.regionFilters.length
                     ? room.regionFilters
                         .map((region) => t(bucketLabels[region]))
                         .join(", ")
                     : t("All regions")}{" "}
                   ·{" "}
-                  {t("{count} points in a category to win", {
-                    count: room.targetPoints,
-                  })}
+                  {t(
+                    room.type === "TOTAL"
+                      ? "{count} total points for bingo"
+                      : "{count} points in a category to win",
+                    { count: room.targetPoints },
+                  )}
                 </p>
               </div>
               <div className="bingo-room-code">
@@ -492,7 +496,9 @@ function RoundPanel({
       </div>
       {round && (
         <p className="bingo-category">
-          {t(bucketLabels[round.bucket] ?? round.bucket)}
+          {room.type === "TOTAL"
+            ? t("All years")
+            : t(bucketLabels[round.bucket] ?? round.bucket)}
         </p>
       )}
       {room.phase === "LOBBY" && (
@@ -914,7 +920,11 @@ function Scoreboard({
           <ScoreboardPlayback
             key={`${room.round?.id}:${room.round?.endsAt}`}
             round={room.round}
-            category={categoryLabel(room.round.bucket)}
+            category={
+              room.type === "TOTAL"
+                ? t("All years")
+                : categoryLabel(room.round.bucket)
+            }
             deadline={room.countdownDeadline}
           />
         )}
