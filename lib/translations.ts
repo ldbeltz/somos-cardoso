@@ -292,6 +292,10 @@ export const ptBR: Record<string, string> = {
   "Join a room": "Entrar em uma sala",
   "Room code": "Código da sala",
   "Join game": "Entrar no jogo",
+  "Join after this song": "Entre após esta música",
+  "Room full": "Sala lotada",
+  "This game has finished.": "Este jogo já terminou.",
+  "Wait for the song to end, then join again.": "Aguarde a música terminar e tente entrar novamente.",
   "Host a game": "Organizar um jogo",
   "Choose the rules and add tracks. You’ll be the DJ for this room.":
     "Escolha as regras e adicione músicas. Você será o DJ da sala.",

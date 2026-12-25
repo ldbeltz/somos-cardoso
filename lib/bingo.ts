@@ -86,6 +86,43 @@ export type BingoRoom = Omit<BingoSummary, "playerCount"> & {
   playbackError: string | null;
 };
 
+// Keep a slow read alive. A burst of events needs at most one follow-up read.
+export function bingoRefreshQueue(load: () => Promise<void>) {
+  let running = false;
+  let pending = false;
+  let closed = false;
+
+  async function refresh() {
+    if (closed) return;
+    if (running) {
+      pending = true;
+      return;
+    }
+    running = true;
+    try {
+      do {
+        pending = false;
+        await load();
+      } while (pending && !closed);
+    } finally {
+      running = false;
+    }
+  }
+
+  return {
+    refresh,
+    close() {
+      closed = true;
+    },
+  };
+}
+
+export function bingoJoinBlock(room: AvailableBingo) {
+  if (room.playerCount >= 50) return "Room full";
+  if (room.phase === "PLAYING") return "Join after this song";
+  return null;
+}
+
 export const bingoPath = "/musical-bingos";
 
 export const bucketLabels: Record<string, string> = {

@@ -15,6 +15,7 @@ import { Loading, Shell } from "@/components/shell";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import {
   bingoPath,
+  bingoRefreshQueue,
   bingoScoreCells,
   bingoCountdownDeadline,
   bingoSecondsRemaining,
@@ -85,17 +86,13 @@ export function BingoRoomPage({
 
   useEffect(() => {
     if (!user) return;
-    let currentRequest: AbortController | undefined;
+    const controller = new AbortController();
     let live = false;
     let halted = false;
-    let scheduled: ReturnType<typeof setTimeout> | undefined;
-    function refresh() {
-      if (halted) return;
-      currentRequest?.abort();
-      const controller = new AbortController();
-      currentRequest = controller;
+    const queue = bingoRefreshQueue(async () => {
+      if (halted || controller.signal.aborted) return;
       const version = ++revision.current;
-      api<BingoRoom>(path, { signal: controller.signal })
+      await api<BingoRoom>(path, { signal: controller.signal })
         .then((value) => {
           if (controller.signal.aborted || revision.current !== version) return;
           setRoom(withCountdownDeadline(value));
@@ -112,37 +109,33 @@ export function BingoRoomPage({
           }
           setLoadError(errorMessage(err));
         });
-    }
-    function queueRefresh() {
-      if (scheduled) return;
-      scheduled = setTimeout(() => {
-        scheduled = undefined;
-        refresh();
-      }, 100);
-    }
-    refresh();
+    });
     const source = new EventSource(`/api/v1${path}/events`);
+    // The server sends a room event on subscribe. Use REST directly if the proxy buffers it.
+    const initial = setTimeout(queue.refresh, 350);
     source.addEventListener("room", () => {
+      clearTimeout(initial);
       live = true;
       setConnected(true);
-      queueRefresh();
+      void queue.refresh();
     });
     source.onerror = () => {
+      clearTimeout(initial);
       live = false;
       setConnected(false);
-      queueRefresh();
+      void queue.refresh();
     };
     const fallback = setInterval(() => {
-      if (!live) refresh();
+      if (!live) void queue.refresh();
     }, 4000);
-    // Reconcile with the REST source if a long-lived connection is buffered or interrupted.
     const reconcile = setInterval(() => {
-      if (live) refresh();
+      if (live) void queue.refresh();
     }, 30000);
     return () => {
+      queue.close();
       source.close();
-      currentRequest?.abort();
-      clearTimeout(scheduled);
+      controller.abort();
+      clearTimeout(initial);
       clearInterval(fallback);
       clearInterval(reconcile);
     };

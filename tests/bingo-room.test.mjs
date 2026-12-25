@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   bingoRoomInput,
+  bingoJoinBlock,
+  bingoRefreshQueue,
   bingoScoreCells,
   bingoCountdownDeadline,
   bingoSecondsRemaining,
@@ -128,4 +130,44 @@ test("reveal celebrations include only this song's winners, including ties and t
   assert.deepEqual(bingoRevealWinners({ ...room, winnerIds: [] }), []);
   assert.deepEqual(bingoRevealWinners({ ...room, phase: "PLAYING" }), []);
   assert.deepEqual(bingoRevealWinners({ ...room, round: null }), []);
+});
+
+test("players can enter while the DJ prepares a song and see when to wait", () => {
+  const room = { phase: "PREPARED", playerCount: 30 };
+  assert.equal(bingoJoinBlock(room), null);
+  assert.equal(bingoJoinBlock({ ...room, phase: "PLAYING" }), "Join after this song");
+  assert.equal(bingoJoinBlock({ ...room, playerCount: 50 }), "Room full");
+});
+
+test("a slow room read completes and a burst of changes causes only one follow-up", async () => {
+  const gate = Promise.withResolvers();
+  let calls = 0;
+  const queue = bingoRefreshQueue(async () => {
+    calls++;
+    if (calls === 1) await gate.promise;
+  });
+  const first = queue.refresh();
+  for (let i = 0; i < 30; i++) void queue.refresh();
+  assert.equal(calls, 1);
+  gate.resolve();
+  await first;
+  assert.equal(calls, 2);
+  queue.close();
+  await queue.refresh();
+  assert.equal(calls, 2);
+});
+
+test("leaving a room discards refreshes queued behind a slow request", async () => {
+  const gate = Promise.withResolvers();
+  let calls = 0;
+  const queue = bingoRefreshQueue(async () => {
+    calls++;
+    await gate.promise;
+  });
+  const first = queue.refresh();
+  void queue.refresh();
+  queue.close();
+  gate.resolve();
+  await first;
+  assert.equal(calls, 1);
 });

@@ -9,6 +9,7 @@ import { Loading, Shell } from "@/components/shell";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import {
   bingoPath,
+  bingoJoinBlock,
   bingoRoomInput,
   bingoRegions,
   bucketLabels,
@@ -54,6 +55,35 @@ export default function MusicalBingoPage() {
       });
     return () => controller.abort();
   }, [router, user]);
+
+  // Re-enable the join button when the answer is revealed, even if the player stays here.
+  const waiting = available.some((room) => bingoJoinBlock(room) !== null);
+  useEffect(() => {
+    if (!user || !waiting) return;
+    const controller = new AbortController();
+    let loading = false;
+    async function checkRooms() {
+      if (document.hidden || loading) return;
+      loading = true;
+      try {
+        const open = await api<AvailableBingo[]>(`${bingoPath}/available`, {
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) setAvailable(open);
+      } catch {
+        // Keep the last list while the network recovers.
+      } finally {
+        loading = false;
+      }
+    }
+    const timer = setInterval(checkRooms, 6000);
+    document.addEventListener("visibilitychange", checkRooms);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", checkRooms);
+    };
+  }, [user, waiting]);
 
   async function submit(path: string, payload: unknown) {
     setBusy(true);
@@ -246,10 +276,10 @@ export default function MusicalBingoPage() {
                   </div>
                   <button
                     className="button secondary"
-                    disabled={busy}
+                    disabled={busy || bingoJoinBlock(room) !== null}
                     onClick={() => void submit(`/${room.id}/join`, undefined)}
                   >
-                    {t("Join game")}
+                    {t(bingoJoinBlock(room) ?? "Join game")}
                   </button>
                 </li>
               ))}
